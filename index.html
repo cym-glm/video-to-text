@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小猫跳跃游戏</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: #f8f9fa;
+            background-image: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
+        }
+        
+        .game-container {
+            position: relative;
+            width: 800px;
+            height: 300px;
+            background-color: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 4px solid #FFD1DC;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .game-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #FF6B6B;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+            background-color: rgba(255, 255, 255, 0.8);
+            padding: 8px 16px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 4px solid #FFD1DC;
+            display: none;
+        }
+        
+        .game-over h2 {
+            margin-bottom: 15px;
+            color: #FF6B6B;
+            font-size: 28px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        
+        .game-over p {
+            margin-bottom: 25px;
+            color: #666;
+            font-size: 18px;
+        }
+        
+        .game-over button {
+            padding: 12px 24px;
+            font-size: 18px;
+            background-color: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+        
+        .game-over button:hover {
+            background-color: #FF5252;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.6);
+        }
+        
+        .start-screen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.95);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 4px solid #FFD1DC;
+        }
+        
+        .start-screen h1 {
+            margin-bottom: 25px;
+            color: #FF6B6B;
+            font-size: 36px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .start-screen p {
+            margin-bottom: 35px;
+            color: #666;
+            font-size: 18px;
+        }
+        
+        .start-screen button {
+            padding: 14px 28px;
+            font-size: 20px;
+            background-color: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(255, 107, 107, 0.4);
+        }
+        
+        .start-screen button:hover {
+            background-color: #FF5252;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-info">
+            分数: <span id="score">0</span>
+        </div>
+        <canvas id="gameCanvas" width="800" height="300"></canvas>
+        <div class="start-screen" id="startScreen">
+            <h1>小猫跳跃游戏</h1>
+            <p>按空格键开始游戏，使用空格键跳跃</p>
+            <button id="startButton">开始游戏</button>
+        </div>
+        <div class="game-over" id="gameOver">
+            <h2>游戏结束</h2>
+            <p>你的分数: <span id="finalScore">0</span></p>
+            <button id="restartButton">重新开始</button>
+        </div>
+    </div>
+    
+    <!-- 音频元素 -->
+    <audio id="backgroundMusic" loop>
+        <source src="https://assets.mixkit.co/active_storage/sfx/2565/2565-preview.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="jumpSound">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2010/2010-preview.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="gameOverSound">
+        <source src="https://assets.mixkit.co/active_storage/sfx/2474/2474-preview.mp3" type="audio/mpeg">
+    </audio>
+    
+    <script>
+        // 游戏状态
+        const gameState = {
+            score: 0,
+            isPlaying: false,
+            isJumping: false,
+            jumpHeight: 100,
+            jumpSpeed: 0,
+            gravity: 0.8,
+            cat: {
+                x: 50,
+                y: 200,
+                width: 50,
+                height: 50
+            },
+            obstacles: [],
+            clouds: [],
+            ground: 200,
+            groundX: 0
+        };
+        
+        // 获取Canvas元素和上下文
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 获取DOM元素
+        const scoreElement = document.getElementById('score');
+        const finalScoreElement = document.getElementById('finalScore');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOver');
+        const startButton = document.getElementById('startButton');
+        const restartButton = document.getElementById('restartButton');
+        
+        // 获取音频元素
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const jumpSound = document.getElementById('jumpSound');
+        const gameOverSound = document.getElementById('gameOverSound');
+        
+        // 设置音频音量
+        backgroundMusic.volume = 0.3;
+        jumpSound.volume = 0.5;
+        gameOverSound.volume = 0.5;
+        
+        // 绘制可爱的猫
+        function drawCat() {
+            // 绘制猫的身体
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.ellipse(gameState.cat.x + 25, gameState.cat.y + 30, 20, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制猫的头部
+            ctx.beginPath();
+            ctx.arc(gameState.cat.x + 25, gameState.cat.y + 15, 18, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制猫的耳朵
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 10, gameState.cat.y + 10);
+            ctx.lineTo(gameState.cat.x + 5, gameState.cat.y - 5);
+            ctx.lineTo(gameState.cat.x + 15, gameState.cat.y + 5);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 40, gameState.cat.y + 10);
+            ctx.lineTo(gameState.cat.x + 35, gameState.cat.y - 5);
+            ctx.lineTo(gameState.cat.x + 45, gameState.cat.y + 5);
+            ctx.fill();
+            
+            // 绘制猫的耳朵内侧
+            ctx.fillStyle = '#FFD1DC';
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 12, gameState.cat.y + 8);
+            ctx.lineTo(gameState.cat.x + 8, gameState.cat.y + 0);
+            ctx.lineTo(gameState.cat.x + 14, gameState.cat.y + 3);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 38, gameState.cat.y + 8);
+            ctx.lineTo(gameState.cat.x + 34, gameState.cat.y + 0);
+            ctx.lineTo(gameState.cat.x + 36, gameState.cat.y + 3);
+            ctx.fill();
+            
+            // 绘制猫的眼睛
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(gameState.cat.x + 18, gameState.cat.y + 15, 5, 0, Math.PI * 2);
+            ctx.arc(gameState.cat.x + 32, gameState.cat.y + 15, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制猫的瞳孔
+            ctx.fillStyle = '#333333';
+            ctx.beginPath();
+            ctx.arc(gameState.cat.x + 20, gameState.cat.y + 15, 2, 0, Math.PI * 2);
+            ctx.arc(gameState.cat.x + 34, gameState.cat.y + 15, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制猫的鼻子
+            ctx.fillStyle = '#FF85A2';
+            ctx.beginPath();
+            ctx.arc(gameState.cat.x + 25, gameState.cat.y + 20, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制猫的嘴巴
+            ctx.strokeStyle = '#FF85A2';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(gameState.cat.x + 25, gameState.cat.y + 22, 5, 0, Math.PI);
+            ctx.stroke();
+            
+            // 绘制猫的胡须
+            ctx.strokeStyle = '#333333';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 25);
+            ctx.lineTo(gameState.cat.x + 10, gameState.cat.y + 23);
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 27);
+            ctx.lineTo(gameState.cat.x + 10, gameState.cat.y + 27);
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 29);
+            ctx.lineTo(gameState.cat.x + 10, gameState.cat.y + 31);
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 25);
+            ctx.lineTo(gameState.cat.x + 40, gameState.cat.y + 23);
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 27);
+            ctx.lineTo(gameState.cat.x + 40, gameState.cat.y + 27);
+            ctx.moveTo(gameState.cat.x + 25, gameState.cat.y + 29);
+            ctx.lineTo(gameState.cat.x + 40, gameState.cat.y + 31);
+            ctx.stroke();
+            
+            // 绘制猫的尾巴
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.moveTo(gameState.cat.x + 10, gameState.cat.y + 40);
+            ctx.quadraticCurveTo(gameState.cat.x + 0, gameState.cat.y + 45, gameState.cat.x + 5, gameState.cat.y + 55);
+            ctx.quadraticCurveTo(gameState.cat.x + 10, gameState.cat.y + 50, gameState.cat.x + 15, gameState.cat.y + 45);
+            ctx.fill();
+        }
+        
+        // 绘制障碍物（改为可爱的形状）
+        function drawObstacles() {
+            gameState.obstacles.forEach(obstacle => {
+                // 绘制可爱的仙人掌
+                ctx.fillStyle = '#4ECDC4';
+                // 主茎
+                ctx.fillRect(obstacle.x + 5, obstacle.y, obstacle.width - 10, obstacle.height);
+                // 手臂
+                ctx.fillRect(obstacle.x, obstacle.y + 10, 15, 10);
+                ctx.fillRect(obstacle.x + obstacle.width - 15, obstacle.y + 20, 15, 10);
+                // 顶部
+                ctx.beginPath();
+                ctx.arc(obstacle.x + obstacle.width / 2, obstacle.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // 绘制地面（带滚动效果）
+        function drawGround() {
+            ctx.fillStyle = '#95E1D3';
+            ctx.fillRect(0, gameState.ground + 50, canvas.width, canvas.height - gameState.ground - 50);
+            
+            // 绘制地面纹理
+            ctx.fillStyle = '#7ED7C1';
+            for (let i = 0; i < canvas.width / 40 + 1; i++) {
+                ctx.beginPath();
+                ctx.arc(gameState.groundX + i * 40, gameState.ground + 55, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        // 绘制天空（带渐变）
+        function drawSky() {
+            // 渐变背景
+            const gradient = ctx.createLinearGradient(0, 0, 0, gameState.ground + 50);
+            gradient.addColorStop(0, '#E3F2FD');
+            gradient.addColorStop(1, '#F3E5F5');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, gameState.ground + 50);
+        }
+        
+        // 绘制云朵
+        function drawClouds() {
+            gameState.clouds.forEach(cloud => {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(cloud.x, cloud.y, 20, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 30, cloud.y, 25, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 60, cloud.y, 20, 0, Math.PI * 2);
+                ctx.arc(cloud.x + 30, cloud.y - 10, 15, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // 绘制游戏画面
+        function draw() {
+            // 清空画布
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 绘制背景
+            drawSky();
+            drawClouds();
+            drawGround();
+            
+            // 绘制猫
+            drawCat();
+            
+            // 绘制障碍物
+            drawObstacles();
+            
+            // 更新分数
+            scoreElement.textContent = gameState.score;
+        }
+        
+        // 更新游戏状态
+        function update() {
+            if (!gameState.isPlaying) return;
+            
+            // 处理跳跃
+            if (gameState.isJumping) {
+                gameState.cat.y += gameState.jumpSpeed;
+                gameState.jumpSpeed += gameState.gravity;
+                
+                if (gameState.cat.y >= gameState.ground) {
+                    gameState.cat.y = gameState.ground;
+                    gameState.isJumping = false;
+                    gameState.jumpSpeed = 0;
+                }
+            }
+            
+            // 生成障碍物
+            if (Math.random() < 0.02) {
+                gameState.obstacles.push({
+                    x: canvas.width,
+                    y: gameState.ground,
+                    width: 30,
+                    height: 50
+                });
+            }
+            
+            // 生成云朵
+            if (Math.random() < 0.005) {
+                gameState.clouds.push({
+                    x: canvas.width,
+                    y: Math.random() * 100 + 20,
+                    speed: Math.random() * 1 + 0.5
+                });
+            }
+            
+            // 更新障碍物位置
+            gameState.obstacles.forEach(obstacle => {
+                obstacle.x -= 5;
+            });
+            
+            // 更新云朵位置
+            gameState.clouds.forEach(cloud => {
+                cloud.x -= cloud.speed;
+            });
+            
+            // 更新地面滚动
+            gameState.groundX -= 3;
+            if (gameState.groundX <= -40) {
+                gameState.groundX = 0;
+            }
+            
+            // 移除超出屏幕的障碍物
+            gameState.obstacles = gameState.obstacles.filter(obstacle => obstacle.x > -obstacle.width);
+            
+            // 移除超出屏幕的云朵
+            gameState.clouds = gameState.clouds.filter(cloud => cloud.x > -100);
+            
+            // 检查碰撞
+            checkCollision();
+            
+            // 增加分数
+            gameState.score++;
+        }
+        
+        // 检查碰撞
+        function checkCollision() {
+            gameState.obstacles.forEach(obstacle => {
+                if (
+                    gameState.cat.x < obstacle.x + obstacle.width &&
+                    gameState.cat.x + gameState.cat.width > obstacle.x &&
+                    gameState.cat.y < obstacle.y + obstacle.height &&
+                    gameState.cat.y + gameState.cat.height > obstacle.y
+                ) {
+                    gameOver();
+                }
+            });
+        }
+        
+        // 游戏结束
+        function gameOver() {
+            gameState.isPlaying = false;
+            finalScoreElement.textContent = gameState.score;
+            gameOverScreen.style.display = 'block';
+            // 播放游戏结束音效
+            gameOverSound.currentTime = 0;
+            gameOverSound.play().catch(e => console.log('Audio play error:', e));
+            // 暂停背景音乐
+            backgroundMusic.pause();
+        }
+        
+        // 重置游戏
+        function resetGame() {
+            gameState.score = 0;
+            gameState.isPlaying = false;
+            gameState.isJumping = false;
+            gameState.jumpSpeed = 0;
+            gameState.cat.y = gameState.ground;
+            gameState.obstacles = [];
+            gameState.clouds = [];
+            gameState.groundX = 0;
+            scoreElement.textContent = '0';
+            gameOverScreen.style.display = 'none';
+            startScreen.style.display = 'block';
+            // 暂停背景音乐
+            backgroundMusic.pause();
+            backgroundMusic.currentTime = 0;
+        }
+        
+        // 开始游戏
+        function startGame() {
+            gameState.isPlaying = true;
+            startScreen.style.display = 'none';
+            // 播放背景音乐
+            backgroundMusic.play().catch(e => console.log('Audio play error:', e));
+        }
+        
+        // 跳跃
+        function jump() {
+            if (!gameState.isJumping && gameState.cat.y === gameState.ground) {
+                gameState.isJumping = true;
+                gameState.jumpSpeed = -15;
+                // 播放跳跃音效
+                jumpSound.currentTime = 0;
+                jumpSound.play().catch(e => console.log('Audio play error:', e));
+            }
+        }
+        
+        // 游戏循环
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // 事件监听器
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', resetGame);
+        
+        // 键盘事件
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (!gameState.isPlaying && !gameOverScreen.style.display) {
+                    startGame();
+                } else if (gameState.isPlaying) {
+                    jump();
+                }
+            }
+        });
+        
+        // 开始游戏循环
+        gameLoop();
+    </script>
+</body>
+</html>
